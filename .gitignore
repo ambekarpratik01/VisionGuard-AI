@@ -18,3 +18,5 @@ large.jpg
 
 # Notebook
 .ipynb_checkpoints/
+# Application logs
+logs/

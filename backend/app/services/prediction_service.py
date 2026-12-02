@@ -3,6 +3,7 @@ import numpy as np
 import tensorflow as tf
 from PIL import Image, UnidentifiedImageError
 from io import BytesIO
+from backend.app.core.logging_config import logger
 
 MODEL_PATH = "ai_model/saved_models/visionguard_cnn_l2.keras"
 
@@ -59,14 +60,16 @@ def predict_image(image_bytes: bytes):
     image_array = np.expand_dims(image_array, axis=0)
 
     # Step 6: Run CNN prediction safely
+    logger.info("CNN prediction started")
+
     try:
         predictions = model.predict(image_array, verbose=0)
 
     except Exception as error:
+        logger.exception("CNN prediction failed")
         raise RuntimeError(
             "CNN model prediction failed."
         ) from error
-
     # Step 7: Validate model output
     if (
         predictions.ndim != 2
@@ -81,11 +84,16 @@ def predict_image(image_bytes: bytes):
 
     # Step 9: Get confidence
     confidence = float(predictions[0][predicted_index]) * 100
+    logger.info(
+        "Prediction completed: %s | Confidence: %.2f%%",
+         predicted_class,
+         confidence
+)
 
     return {
-        "defect_code": predicted_class,
-        "defect_name": CLASS_DETAILS[predicted_class],
-        "confidence": round(confidence, 2)
+                  "defect_code": predicted_class,
+                  "defect_name": CLASS_DETAILS[predicted_class],
+                 "confidence": round(confidence, 2)
     }
 
  

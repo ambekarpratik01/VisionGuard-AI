@@ -1,8 +1,20 @@
-venv/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+venv/
 .env
+
+# Testing
 .pytest_cache/
-.ipynb_checkpoints/
+
+# Dataset and trained models
 ai_model/dataset/
 ai_model/saved_models/
+
+# Test images - local only
+sample.jpg
+empty.jpg
+large.jpg
+
+# Notebook
+.ipynb_checkpoints/

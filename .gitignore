@@ -20,3 +20,8 @@ large.jpg
 .ipynb_checkpoints/
 # Application logs
 logs/
+# Uploaded images - local only
+storage/uploads/
+# Coverage reports
+.coverage
+htmlcov/

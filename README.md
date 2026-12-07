@@ -1,4 +1,3 @@
-
 # VisionGuard AI
 
 ### AI-Powered Industrial Steel Surface Defect Classification System
@@ -7,55 +6,57 @@
 
 VisionGuard AI is a deep learning-based application designed to classify industrial steel surface defects using a custom-built Convolutional Neural Network (CNN).
 
-The system accepts an uploaded steel surface image, preprocesses it, and predicts the defect category along with a confidence score.
+The system accepts an uploaded steel surface image, preprocesses it, predicts the defect category and confidence score, and stores image metadata and prediction results in PostgreSQL.
 
-It uses a custom CNN model trained on the NEU-CLS steel surface defect dataset and provides predictions through a FastAPI REST API.
-
-## Problem Statement
-
-Manual inspection of steel surfaces can be time-consuming and may lead to inconsistent defect identification.
-
-VisionGuard AI aims to support automated steel surface defect classification using deep learning, helping improve the speed and consistency of the inspection process.
+The backend is developed using FastAPI and provides REST APIs for image upload, AI prediction, prediction history, and health monitoring.
 
 ## Key Features
 
-- Automated steel surface defect classification using a custom CNN.
-- Supports six different categories of steel surface defects.
+- Custom CNN-based classification of six steel surface defect categories.
 - Image preprocessing using grayscale conversion, resizing, and normalization.
-- Prediction confidence score for each uploaded image.
-- REST API developed using FastAPI.
+- AI prediction with confidence score.
+- REST APIs using FastAPI.
 - Image validation for file type, format, and size.
-- Error handling for invalid uploads and prediction failures.
+- Local image storage with unique filenames.
+- PostgreSQL integration using SQLAlchemy.
+- Storage of uploaded image metadata and prediction results.
+- Prediction history with pagination.
+- Database transaction handling and rollback.
+- Application logging and error handling.
 - API testing using Postman and Pytest.
 
 ## Supported Defect Classes
 
-| Code | Defect Name |
-|------|-------------|
-| Cr | Crazing |
-| In | Inclusion |
-| PS | Pitted Surface |
-| Pa | Patches |
-| RS | Rolled-in Scale |
-| Sc | Scratches |
+| Code | Defect Name     |
+| ---- | --------------- |
+| Cr   | Crazing         |
+| In   | Inclusion       |
+| PS   | Pitted Surface  |
+| Pa   | Patches         |
+| RS   | Rolled-in Scale |
+| Sc   | Scratches       |
 
 ## Technology Stack
 
-| Category | Technologies |
-|----------|--------------|
-| Programming Language | Python 3.12 |
-| Deep Learning | TensorFlow, Keras |
-| Image Processing | Pillow, NumPy |
-| Machine Learning | Scikit-learn |
-| Backend Framework | FastAPI |
-| ASGI Server | Uvicorn |
-| API Testing | Postman |
-| Automated Testing | Pytest |
-| Version Control | Git, GitHub |
+| Category             | Technologies      |
+| -------------------- | ----------------- |
+| Programming Language | Python 3.12       |
+| Deep Learning        | TensorFlow, Keras |
+| Image Processing     | Pillow, NumPy     |
+| Machine Learning     | Scikit-learn      |
+| Backend Framework    | FastAPI           |
+| Database             | PostgreSQL        |
+| ORM                  | SQLAlchemy        |
+| Database Driver      | Psycopg           |
+| Configuration        | python-dotenv     |
+| ASGI Server          | Uvicorn           |
+| API Testing          | Postman           |
+| Automated Testing    | Pytest            |
+| Version Control      | Git, GitHub       |
 
 ## Dataset Information
 
-This project uses the NEU-CLS (Northeastern University) steel surface defect dataset.
+This project uses the NEU-CLS steel surface defect dataset from Northeastern University.
 
 - Total Images: 1,800
 - Number of Classes: 6
@@ -65,18 +66,16 @@ This project uses the NEU-CLS (Northeastern University) steel surface defect dat
 
 ### Dataset Split
 
-| Dataset | Images |
-|---------|--------|
-| Training | 1,260 |
-| Validation | 270 |
-| Testing | 270 |
-| **Total** | **1,800** |
-
-The dataset is divided into training, validation, and testing sets to train and evaluate the CNN classification model.
+| Dataset    |    Images |
+| ---------- | --------: |
+| Training   |     1,260 |
+| Validation |       270 |
+| Testing    |       270 |
+| **Total**  | **1,800** |
 
 ## CNN Model Architecture
 
-VisionGuard AI uses a custom-built Convolutional Neural Network (CNN) developed using TensorFlow and Keras.
+VisionGuard AI uses a custom-built Convolutional Neural Network developed using TensorFlow and Keras.
 
 ### Model Workflow
 
@@ -105,71 +104,83 @@ VisionGuard AI uses a custom-built Convolutional Neural Network (CNN) developed 
 
 ## Model Performance
 
-The custom CNN model with L2 regularization achieved the following results on the test dataset:
+The L2-regularized CNN model achieved the following results on the test dataset:
 
-| Metric | Result |
-|--------|--------|
-| Test Accuracy | 88.52% |
-| Test Loss | 0.3439 |
+| Metric              |    Result |
+| ------------------- | --------: |
+| Test Accuracy       |    88.52% |
+| Test Loss           |    0.3439 |
 | Correct Predictions | 239 / 270 |
 
-### Evaluation Notes
-
-- The model was evaluated using a separate test split.
-- Confusion matrix and classification metrics were used for evaluation.
-- Performance may vary on real-world industrial images.
-- Confidence scores represent model output probabilities and are not guaranteed certainty.
+Performance may vary on real-world industrial images. Confidence scores represent model output probabilities and are not guaranteed certainty.
 
 ## Backend API
 
-The backend is developed using FastAPI to provide REST API endpoints for image-based defect prediction.
+The backend uses FastAPI to provide REST APIs for image upload, prediction, history retrieval, and health monitoring.
 
 ### Available Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/` | API welcome message |
-| GET | `/health` | Check API health status |
-| POST | `/api/v1/predictions/upload` | Upload image and predict defect |
+| Method | Endpoint                      | Description                          |
+| ------ | ----------------------------- | ------------------------------------ |
+| GET    | `/`                           | API welcome message                  |
+| GET    | `/health`                     | API health status                    |
+| GET    | `/health/database`            | Database connectivity status         |
+| POST   | `/api/v1/predictions/upload`  | Upload image and generate prediction |
+| GET    | `/api/v1/predictions/history` | Retrieve prediction history          |
 
 ### Image Upload API
 
-**Endpoint:**
-`POST /api/v1/predictions/upload`
+**Endpoint:** `POST /api/v1/predictions/upload`
 
-**Request:**
 - Content-Type: `multipart/form-data`
 - Parameter: `file`
 - Supported formats: JPG, JPEG, PNG
 - Maximum file size: 5 MB
 
-### Successful Response Example
+The API validates the uploaded image, generates a CNN prediction, stores the image locally, and saves image metadata and prediction results in PostgreSQL.
 
-```json
-{
-  "message": "Image uploaded and prediction completed successfully",
-  "filename": "sample.jpg",
-  "size_bytes": 171676,
-  "image_format": "JPEG",
-  "prediction": {
-    "defect_code": "Pa",
-    "defect_name": "Patches",
-    "confidence": 99.23
-  },
-  "status": "completed"
-}
-```
+### Prediction History API
+
+**Endpoint:** `GET /api/v1/predictions/history`
+
+Supports pagination through query parameters:
+
+- `limit`: Number of records (default 10, maximum 100)
+- `offset`: Number of records to skip (default 0)
+
+Returns image details, predicted defect information, confidence score, and prediction timestamp.
+
+### Database Design
+
+The project uses PostgreSQL with SQLAlchemy ORM.
+
+| Table             | Purpose                                             |
+| ----------------- | --------------------------------------------------- |
+| `uploaded_images` | Stores uploaded image metadata                      |
+| `predictions`     | Stores prediction results linked to uploaded images |
+
+Each uploaded image has one associated prediction.
+
+### Image Storage
+
+Uploaded images are stored locally in:
+
+`storage/uploads/`
+
+Unique filenames are generated to avoid filename conflicts. Image files are excluded from Git tracking.
 
 ### Error Handling
 
-| Scenario | HTTP Status |
-|----------|-------------|
-| Unsupported file extension | 400 |
-| Empty file | 400 |
-| Invalid image content | 400 |
-| Extension and image format mismatch | 400 |
-| File size exceeds 5 MB | 413 |
-| Prediction service failure | 500 |
+| Scenario                            | HTTP Status |
+| ----------------------------------- | ----------: |
+| Unsupported file extension          |         400 |
+| Empty file                          |         400 |
+| Invalid image content               |         400 |
+| Extension and image format mismatch |         400 |
+| File size exceeds 5 MB              |         413 |
+| Prediction service failure          |         500 |
+| Database health check failure       |         503 |
+| Database save failure               |         500 |
 
 ## Installation and Setup
 
@@ -177,51 +188,80 @@ The backend is developed using FastAPI to provide REST API endpoints for image-b
 
 ```bash
 git clone https://github.com/ambekarpratik01/VisionGuard-AI.git
-```
-
-### 2. Navigate to Project Directory
-
-```bash
 cd VisionGuard-AI
 ```
 
-### 3. Create Virtual Environment
+### 2. Create Virtual Environment
 
-```bash
+```powershell
 py -3.12 -m venv venv
 ```
 
-### 4. Activate Virtual Environment
-
-**Windows PowerShell:**
+### 3. Activate Virtual Environment
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-### 5. Install Dependencies
+### 4. Install Dependencies
 
-```bash
+```powershell
 python -m pip install -r requirements.txt
 ```
 
-### 6. Run FastAPI Server
+### 5. Configure PostgreSQL
 
-```bash
+Install PostgreSQL and create a database named:
+
+`visionguard_db`
+
+Create a `.env` file in the project root:
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=visionguard_db
+DB_USER=postgres
+DB_PASSWORD=your_local_database_password
+```
+
+Replace the password with your local PostgreSQL password. Do not commit `.env` to GitHub.
+
+### 6. Initialize Database Tables
+
+```powershell
+python -m backend.app.database.init_db
+```
+
+### 7. Configure the CNN Model
+
+Place the trained model at:
+
+`ai_model/saved_models/visionguard_cnn_l2.keras`
+
+The dataset and trained model are not included in this repository.
+
+### 8. Run FastAPI Server
+
+```powershell
 python -m uvicorn backend.app.main:app --reload
 ```
 
-### 7. Access the Application
+### 9. Access the API
 
-- API Base URL: http://127.0.0.1:8000
-- Swagger Documentation: http://127.0.0.1:8000/docs
-- Health Check: http://127.0.0.1:8000/health
+- API Base URL: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- API Health: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+- Database Health: [http://127.0.0.1:8000/health/database](http://127.0.0.1:8000/health/database)
 
-### 8. Run Automated Tests
+## Automated Testing
 
-```bash
-python -m pytest backend/tests/ -v
+Run the backend test suite:
+
+```powershell
+python -m pytest --cov=backend.app --cov-report=term-missing -v
 ```
+
+The current test suite contains 39 passing tests, with 98% backend application code coverage in the latest regression run.
 
 ## Project Structure
 
@@ -233,59 +273,60 @@ VisionGuard-AI/
 │   ├── evaluation/
 │   ├── notebooks/
 │   ├── preprocessing/
-│   ├── training/
 │   ├── saved_models/
+│   ├── training/
 │   ├── prediction.py
 │   └── test_prediction_service.py
 │
 ├── backend/
 │   ├── app/
 │   │   ├── api/
+│   │   │   └── predictions.py
 │   │   ├── core/
+│   │   │   └── logging_config.py
 │   │   ├── database/
+│   │   │   ├── connection.py
+│   │   │   ├── session.py
+│   │   │   └── init_db.py
 │   │   ├── models/
-│   │   ├── schemas/
+│   │   │   ├── uploaded_image.py
+│   │   │   └── prediction.py
 │   │   ├── services/
+│   │   │   ├── prediction_service.py
+│   │   │   └── storage_service.py
 │   │   └── main.py
 │   │
 │   └── tests/
+│       ├── test_predictions_api.py
+│       ├── test_database_integration.py
+│       └── test_storage_service.py
 │
+├── storage/
+│   └── uploads/
+│
+├── logs/
 ├── docs/
-├── frontend/
-├── postman/
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## Advantages
-
-- Automates classification of six steel surface defect categories.
-- Uses a custom-built CNN instead of relying on a pre-trained classification model.
-- Provides predictions through a REST API.
-- Validates uploaded image formats and file sizes.
-- Includes API error handling and automated tests.
-- Uses Git and GitHub for version control and project management.
-
 ## Current Limitations
 
 - The model is trained on the NEU-CLS dataset and may not generalize to every real-world industrial environment.
-- The current system performs image-level classification, not defect localization or object detection.
+- The system performs image-level classification, not defect localization or object detection.
 - Prediction confidence is not calibrated.
-- PostgreSQL database integration is not implemented yet.
-- User authentication and prediction history are not implemented yet.
-- The trained model and dataset are excluded from the Git repository and must be obtained separately to run predictions.
+- Uploaded images are stored locally rather than in cloud object storage.
+- The trained model and dataset must be obtained separately to run predictions.
 
 ## Future Enhancements
 
-- PostgreSQL database integration.
-- JWT-based user authentication.
-- Prediction history and image storage.
-- Streamlit-based user interface.
 - Docker containerization.
 - Model monitoring and version management.
 - Defect localization and object detection.
-- Improved model evaluation on real-world industrial images.
+- Improved model evaluation using real-world industrial images.
+- Cloud-based image storage and deployment.
+- Prediction performance monitoring.
 
 ## Dataset and Model Setup
 
@@ -293,14 +334,12 @@ The NEU-CLS dataset and trained CNN model are not included in this repository.
 
 To run the prediction API:
 
-1. Download the NEU-CLS dataset from the official dataset source.
+1. Obtain the NEU-CLS dataset from the official dataset source.
 2. Place the dataset in `ai_model/dataset/NEU-CLS/`.
 3. Prepare the dataset using the project's preprocessing and training scripts.
 4. Obtain or train the L2-regularized CNN model.
-5. Place the trained model at:
+5. Place the trained model at `ai_model/saved_models/visionguard_cnn_l2.keras`.
+6. Configure PostgreSQL and the `.env` file.
+7. Initialize database tables and start the FastAPI server.
 
-   `ai_model/saved_models/visionguard_cnn_l2.keras`
-
-6. Start the FastAPI server.
-
-**Note:** The prediction service requires the trained model file to be available at the configured model path.
+**Note:** The prediction service requires the trained model file and PostgreSQL database to be available.

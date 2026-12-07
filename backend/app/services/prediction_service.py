@@ -5,7 +5,16 @@ from PIL import Image, UnidentifiedImageError
 from io import BytesIO
 from backend.app.core.logging_config import logger
 
-MODEL_PATH = "ai_model/saved_models/visionguard_cnn_l2.keras"
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[3]
+
+MODEL_PATH = (
+    BASE_DIR
+    / "ai_model"
+    / "saved_models"
+    / "visionguard_cnn_l2.keras"
+)
 
 CLASS_NAMES = ["Cr", "In", "PS", "Pa", "RS", "Sc"]
 CLASS_DETAILS = {
@@ -21,7 +30,7 @@ CLASS_DETAILS = {
 # Load model safely
 try:
     model = tf.keras.models.load_model(MODEL_PATH)
-    print("VisionGuard CNN model loaded successfully")
+    logger.info("VisionGuard CNN model loaded successfully")
 
 except Exception as error:
     raise RuntimeError(
@@ -77,7 +86,15 @@ def predict_image(image_bytes: bytes):
         or predictions.shape[1] != len(CLASS_NAMES)
     ):
         raise RuntimeError("Unexpected CNN model output.")
+    if not np.all(np.isfinite(predictions)):
+        raise RuntimeError(
+        "CNN model returned invalid prediction values."
+    )
 
+    if np.any(predictions < 0) or np.any(predictions > 1):
+        raise RuntimeError(
+        "CNN model returned probabilities outside the valid range."
+    )
     # Step 8: Get predicted class
     predicted_index = int(np.argmax(predictions[0]))
     predicted_class = CLASS_NAMES[predicted_index]
